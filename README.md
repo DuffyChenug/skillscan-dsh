@@ -30,7 +30,7 @@ The interface follows the DSH language and supports English and Simplified Chine
 
 ## Install
 
-In DSH versions with **Custom plugin indexes**, enable that experimental bundle under **Plugins**. Under **Discover → Add index source**, paste the link below and search for SkillScan. The index lists the Git commit for the published release.
+If your **Plugins** page offers **Custom plugin indexes**, enable it. Open **Discover → Add index source**, paste the URL below, then search for **SkillScan** and confirm installation.
 
 [SkillScan index URL](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json)
 
@@ -40,7 +40,7 @@ For a **CLI-managed web profile**, run:
 dsh plugin --profile web add github:DuffyChenug/skillscan-dsh
 ```
 
-Enable the bundle in that profile and restart DSH. Finish a reply and look for **Save this method** above the message box. For the **desktop app**, use its plugin manager if your version supports GitHub sources. A local linked bundle was tested on macOS with DSH 0.2.2-rc.5. Community catalog listing and one-click desktop installation are unverified.
+After installation, enable SkillScan and restart DSH. Once a conversation turn finishes, click **Save this method** above the message box to save a draft.
 
 ## Privacy and limits
 

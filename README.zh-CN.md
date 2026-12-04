@@ -30,7 +30,7 @@ SkillScan 负责把做法保存下来。下次使用时，由 DSH 的模型和�
 
 ## 安装方式
 
-如果你的 DSH 支持「自定义插件索引」，在「插件」里启用这个实验功能，然后进入「发现 → 添加索引源」，粘贴下面的链接，搜索 SkillScan 即可看到安装卡片。安装来源固定到正式版的 Git 提交。
+在「插件」里启用「自定义插件索引」（如果有这个选项）。打开「发现 → 添加索引源」，粘贴下方地址，再搜索 SkillScan 并确认安装。
 
 [复制 SkillScan 索引地址](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json)
 
@@ -40,7 +40,7 @@ SkillScan 负责把做法保存下来。下次使用时，由 DSH 的模型和�
 dsh plugin --profile web add github:DuffyChenug/skillscan-dsh
 ```
 
-在该配置中启用插件包并重启 DSH。完成一轮对话后，输入框上方应出现「记住这次做法」。**桌面版**请使用应用内的插件管理器，能否直接添加 GitHub 来源取决于 DSH 版本。macOS 上已验证 DSH 0.2.2-rc.5 能加载本地链接的插件包；社区商城收录和桌面一键安装尚未验证。
+安装后，启用 SkillScan 并重启 DSH。完成一轮对话后，在输入框上方点「记住这次做法」即可保存草稿。
 
 ## 隐私与边界
 
