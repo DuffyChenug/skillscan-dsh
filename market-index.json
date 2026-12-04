@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "title": {
+    "en": "SkillScan",
+    "zh": "SkillScan 技能工具"
+  },
+  "plugins": [
+    {
+      "name": "@duffy/skillscan-dsh",
+      "title": {
+        "en": "SkillScan",
+        "zh": "SkillScan · 做法转技能"
+      },
+      "description": {
+        "en": "Save a useful method, scan older chats and review recurring workflows locally.",
+        "zh": "保存本次做法、从旧对话挑选步骤，在本地审核重复流程。"
+      },
+      "author": "DuffyChenug",
+      "homepage": "https://github.com/DuffyChenug/skillscan-dsh",
+      "repository": {
+        "url": "https://github.com/DuffyChenug/skillscan-dsh"
+      },
+      "versions": [
+        {
+          "version": "0.4.1",
+          "publishTimestamp": 1796398779,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/DuffyChenug/skillscan-dsh",
+            "commit": "d028e12e6a48a79fe1907bf92ab0d90643e40f09"
+          }
+        }
+      ]
+    }
+  ]
+}

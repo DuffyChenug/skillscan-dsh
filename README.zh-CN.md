@@ -30,6 +30,10 @@ SkillScan 负责把做法保存下来。下次使用时，由 DSH 的模型和�
 
 ## 安装方式
 
+如果你的 DSH 支持「自定义插件索引」，在「插件」里启用这个实验功能，然后进入「发现 → 添加索引源」，粘贴下面的链接，搜索 SkillScan 即可看到安装卡片。安装来源固定到正式版的 Git 提交。
+
+[复制 SkillScan 索引地址](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json)
+
 如果使用**命令行管理的网页版配置**，运行：
 
 ```sh

@@ -30,6 +30,10 @@ The interface follows the DSH language and supports English and Simplified Chine
 
 ## Install
 
+In DSH versions with **Custom plugin indexes**, enable that experimental bundle under **Plugins**. Under **Discover → Add index source**, paste the link below and search for SkillScan. The index lists the Git commit for the published release.
+
+[SkillScan index URL](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json)
+
 For a **CLI-managed web profile**, run:
 
 ```sh
