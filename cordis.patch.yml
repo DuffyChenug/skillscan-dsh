@@ -1,0 +1,4 @@
+# SkillScan bundle patch: inserts the skillscan plugin into a DSH profile's plugin tree.
+- insert:
+    - id: skillscan
+      name: '@duffy/skillscan-dsh'
