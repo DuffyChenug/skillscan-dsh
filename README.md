@@ -1,16 +1,36 @@
 # SkillScan for DeepSeek Harness
 
-**English** · [简体中文](./README.zh-CN.md)
+**English** · [简体中文](./README.zh-CN.md) · [0.5.0 release notes](https://github.com/DuffyChenug/skillscan-dsh/releases/tag/v0.5.0)
 
-Turn a useful reply in DeepSeek Harness (DSH) into a skill you can review and use again. Already have a long conversation? Open it, scan its history, and pick the method worth keeping. Install just SkillScan. Quiet discovery and manual capture run locally without a separate API key or vector database. Optional AI drafting uses your session model.
+Keep a method you worked out with AI. SkillScan finds procedures in your DSH conversations and turns them into editable drafts. Write the skill yourself or ask the current session model to help. After review, install it in DSH or export a ZIP with the files it needs.
 
-**New in 0.5.0** · Ask AI to help draft a skill during review, check required files, then preview, install or export the package. Quiet discovery still runs locally.
+## Install
 
-[**Watch the English demo**](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-en.mp4) · [中文版演示](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-zh.mp4) · [Install](#install)
+In DSH versions that support custom indexes, open **Plugins**, enable **Custom plugin indexes** if that switch is present, and select **Discover → Add index source**. Paste the full URL below, search for **SkillScan**, and install `@duffy/skillscan-dsh`.
 
-[![Scan history open in SkillScan. An inventory review method is expanded, with a checkbox and its source turn shown.](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/docs/media/preview-en.png)](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-en.mp4)
+```text
+https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json
+```
 
-The video uses the shipped plugin interface and save handler in an isolated demo workspace. It follows a fictional inventory conversation from history scan through review to a verified skill file. All examples below are fictional as well.
+**Already added this index?** Refresh it to find version 0.5.0. Enable the plugin, restart DSH, then open a conversation with a completed reply. Look for **Save this method** above the message box. Updating the plugin leaves installed skills unchanged.
+
+For a CLI-managed web profile, you can also run `dsh plugin --profile web add github:DuffyChenug/skillscan-dsh`. Use the in-app plugin manager for the desktop app.
+
+## Capture a method
+
+| Starting point | What to do |
+| --- | --- |
+| A reply you want to reuse | Click **Save this method** and review the name and steps. |
+| A method in a long or older chat | Open that chat, click **Scan history**, expand a suggestion and check the steps and source turns. Select it and click **Add to drafts**. Preview alone saves nothing. Conversations from before installation also work if their turns are still readable. |
+| A procedure you repeat as you work | Leave quiet discovery on. By default, three similar qualifying turns in the same workspace can trigger a suggestion. Use the gear to pause, select a threshold of 2, 3 or 5, or set a minimum reply length. |
+
+## Turn a draft into a skill
+
+1. **Review the method.** Under **Usage and acceptance criteria**, record when to use it, what it needs and how to check the result. Check the sources for any unresolved corrections. Use **Save draft** to finish later.
+2. **Get help with the wording.** Click **Help draft this skill**. Review the model name and edit the proposed text before clicking **Send and draft**. This uses the current session model and may consume tokens. Attachments are never sent. Apply individual suggestions or keep editing manually.
+3. **Resolve required files.** Under **Required files and tools**, click **Check requirements**. To reuse a glossary, choose **Include in package** and confirm the file. For a document that changes each time, select **Provide at run time**. Tools can be marked **Required in environment**. The limits are 12 resource entries, 1 MiB per bundled file and 2 MiB of files in total. SkillScan does not generate missing scripts or execute attachments.
+4. **Preview, then install or export.** Click **Preview SKILL.md** and resolve blocking format or resource issues. Choose **Confirm install** or **Export ZIP**. The skill contains a `SKILL.md` with `name` and `description`. A text-only method needs no extra files. Confirmed attachments go into their respective subdirectories. Exporting does not install the skill in another app.
+5. **Try a fresh task.** Use a new input in a new conversation and check the result against your criteria. For fixed-format work, paste the expected and actual results into **Test on a fresh input** for a local line comparison. The comparison stores neither text. Running the task in a chat may still consume tokens. Record your verdict under **Installed skills and trial results** in settings.
 
 ## Three ways to use it at work
 
@@ -22,40 +42,14 @@ The video uses the shipped plugin interface and save handler in an isolated demo
 
 These are ways to review a future result. SkillScan saves the steps; the agent and its tools perform the work when a skill is used.
 
-## Capture a method
+## Basic walkthrough (recorded in 0.4.1)
 
-- **Right after a useful reply** — click **Save this method** above the message box. Edit the name and steps, then choose **Confirm install**.
-- **From an old chat** — open it and click **Scan history**. Expand a suggestion to see the steps and source turns. Select entries, choose **Add to drafts**, then **Review**. You can browse other readable turns if a suggestion was missed. This also works for conversations from before installation if their turns are still available.
-- **As you work** — quiet discovery is on by default. Three similar completed turns in the same workspace can produce a draft. Open the gear to pause discovery, choose a threshold of 2, 3 or 5, or set a minimum visible reply length. Review and installation are always your choice.
+[English demo](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-en.mp4) · [中文演示](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-zh.mp4). The video follows a fictional chat through history scan, review and save. Use the steps above for AI drafting, file checks and ZIP export introduced in 0.5.0.
 
-The interface follows the DSH language and supports English and Simplified Chinese. Select either in the gear menu. Drafts keep their source language.
-
-## Install
-
-If your **Plugins** page offers **Custom plugin indexes**, enable it. Open **Discover → Add index source**, paste the URL below, then search for **SkillScan** and confirm installation.
-
-[SkillScan index URL](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/market-index.json)
-
-For a **CLI-managed web profile**, run:
-
-```sh
-dsh plugin --profile web add github:DuffyChenug/skillscan-dsh
-```
-
-After installation, enable SkillScan and restart DSH. Once a conversation turn finishes, click **Save this method** above the message box to save a draft.
+[![An expanded suggestion shows the steps and source turns in the demo.](https://raw.githubusercontent.com/DuffyChenug/skillscan-dsh/main/docs/media/preview-en.png)](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-en.mp4)
 
 ## Privacy and limits
 
-The plugin keeps drafts and observations under your DSH home. It uses visible text and signs of a procedure, so it may miss differently worded requests or suggest an unrelated match. A draft may copy sensitive text from the source. Review it before installing or sharing. Scanning history previews only the open conversation. Inherited, missing, failed or textless turns can be unavailable. SkillScan does not test whether the generated skill completes a future task.
+Quiet discovery, manual capture and history scanning run locally without model calls, an extra API key or a vector database. Drafts may contain private details from the source chat. Review the text and attachments before sharing. A history scan reads only the open conversation. Inherited, missing or failed turns may be unavailable. Discovery can miss useful procedures or suggest unrelated matches. Passing format and file checks does not guarantee that a skill will complete a future task.
 
-[Local storage and removal](./SECURITY.md) · [MIT license](./LICENSE) · Inspired by [MemSearch](https://github.com/zilliztech/memsearch). SkillScan runs independently and does not include MemSearch’s project-wide memory search.
-
-### Review and reuse a draft
-
-Expand **Usage and acceptance criteria** in a draft to review the trigger, inputs, deliverable, checks and exceptions. Explicit, single-line labels in a conversation are extracted locally. Missing evidence stays blank. For grouped history suggestions, the latest qualifying method is retained with its source turns. Save unfinished drafts, or preview the exact SKILL.md before confirming installation. Try the result with a fresh input in a new conversation. Preview does not execute steps or create scripts. Previously installed skills are left unchanged.
-
-Use **Test on a fresh input** below the preview to compare expected and actual text locally. It shows the first differing line. Neither input is stored. This checks exact-format work only.
-
-### Optional AI drafting and skill packages
-
-Discovery and manual extraction stay local. In Review, **Help draft this skill** shows the session model and editable evidence before sending. Optional drafting may consume tokens. Apply suggestions individually. In Required files and tools, choose bundled files, run-time inputs or environment requirements. Only confirmed files are copied (1 MiB each, 2 MiB total, up to 12 entries); scripts are never executed by SkillScan. Preview and correct missing resources before confirming installation or exporting a ZIP. Workspace installation records show manual trial results independently.
+The interface supports English and Simplified Chinese. Follow the DSH language or select one in settings. [Local storage and removal](./SECURITY.md) · [MIT license](./LICENSE) · Inspired by [MemSearch](https://github.com/zilliztech/memsearch). SkillScan runs independently and does not include its project-wide memory search.

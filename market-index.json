@@ -12,8 +12,8 @@
         "zh": "SkillScan · 做法转技能"
       },
       "description": {
-        "en": "Save a useful method, scan older chats and review recurring workflows locally.",
-        "zh": "保存本次做法、从旧对话挑选步骤，在本地审核重复流程。"
+        "en": "Capture methods locally from DSH chats. Review a draft, optionally ask AI for help, then install the skill or export a ZIP.",
+        "zh": "从 DSH 对话中本地提取做法。审核时可请 AI 帮忙起草，确认后安装技能或导出 ZIP。"
       },
       "author": "DuffyChenug",
       "homepage": "https://github.com/DuffyChenug/skillscan-dsh",
