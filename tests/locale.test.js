@@ -49,3 +49,36 @@ test('bilingual review explains matching, discloses missing sources, and saves w
   for(const phrase of ['Example A','Example B',zh?'使用了多种工具':'Multiple tools used',zh?'门槛为 2':'was 2 turns'])assert.ok(strings.some(x=>x.includes(phrase)),phrase)
  }
 })
+
+test('review preview precedes install and is invalidated when the method changes',async()=>{
+ for(const lang of ['zh-CN','en-US']){
+  const zh=lang.startsWith('zh'), states=[];let i,render,bundle,req;const effects=[]
+  const cards=[{title:'Synthetic recipe',goal:'Synthetic request',body:'Synthetic steps',id:'demo',mode:'auto',count:3,ref:{session:'demo',turn:9}}]
+  const react={createElement:(tag,props,...children)=>({tag,props,children}),useState(init){const n=i++;if(!(n in states))states[n]=typeof init==='function'?init():init;return [states[n],v=>states[n]=v]},useEffect(f){effects.push(f)}}
+  const fetch=async(path,init)=>{if(init?.body)req=JSON.parse(init.body);return {ok:true,json:async()=>req?.action==='preview' && init?.body?({result:{markdown:'preview sentinel',warnings:['checks']}}):({settings:{enabled:true,repeats:3,minChars:0},cards})}}
+  runInNewContext(readFileSync(new URL('../client.js',import.meta.url),'utf8'),{window:{__ModuleLoader__:{load:b=>bundle=b}},document:{documentElement:{lang}},localStorage:{getItem:()=>null},setInterval:()=>0,clearInterval(){},fetch})
+  bundle.factory(()=>react).apply({get:()=>({inject:(k,f)=>f(),register:(s,f)=>render=f})})
+  const view=render({sessionId:'demo'})
+  function nodes(){i=0;const out=[];function walk(n){if(Array.isArray(n)){n.forEach(walk);return}if(!n || typeof n!=='object')return;out.push(n);n.children.forEach(walk)}walk(view.tag(view.props));return out}
+  const button=label=>nodes().find(x=>x.tag==='button' && String(x.props?.['aria-label']||x.children[0]||'').startsWith(label))
+  nodes();effects[1]();await new Promise(resolve=>setImmediate(resolve))
+
+  button(zh?'待审核':'Drafts').props.onClick();await new Promise(resolve=>setImmediate(resolve))
+  button(zh?'审核':'Review').props.onClick()
+  assert.ok(!button(zh?'确认安装':'Confirm install'))
+  await button(zh?'预览 SKILL.md':'Preview SKILL.md').props.onClick()
+  assert.equal(nodes().find(n=>n.tag==='pre').children[0],'preview sentinel')
+  assert.ok(button(zh?'确认安装':'Confirm install'))
+  nodes().find(n=>n.tag==='textarea'&&n.props.rows===5).props.onChange({target:{value:'new steps'}})
+  assert.ok(!nodes().find(n=>n.tag==='pre'));assert.ok(!button(zh?'确认安装':'Confirm install'))
+  await button(zh?'保存草稿':'Save draft').props.onClick()
+  assert.equal(req.action,'saveDraft');assert.equal(req.body,'new steps')
+ }
+})
+test('local trial identifies a missing row and trailing spaces without sending either answer',()=>{
+ const code=readFileSync(new URL('../client.js',import.meta.url),'utf8'),src=code.slice(code.indexOf('  function compareLines('),code.indexOf('  function Trial('))
+ const cmp=runInNewContext('('+src.trim()+')',{})
+ assert.equal(cmp('a\r\nb\n','a\nb'),null)
+ assert.equal(cmp('a\nb','a').line,2);assert.equal(cmp('a\nb','a').y,undefined)
+ assert.equal(cmp('done ','done').line,1);assert.equal(cmp('【待确认】','待确认').line,1)
+})

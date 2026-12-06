@@ -1,6 +1,6 @@
 {
   "name": "@duffy/skillscan-dsh",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Discover recurring DSH workflows locally or save a method on demand. 自动发现重复流程，随时保存当前做法。",
   "type": "module",
   "main": "index.js",
@@ -8,13 +8,16 @@
   "files": [
     "index.js",
     "engine.js",
+    "recipe.js",
     "client.js",
     "cordis.patch.yml",
     "skills/mine-skills/SKILL.md",
     "README.md",
     "README.zh-CN.md",
     "SECURITY.md",
-    "LICENSE"
+    "LICENSE",
+    "assist.js",
+    "bundle.js"
   ],
   "engines": {
     "node": ">=22"

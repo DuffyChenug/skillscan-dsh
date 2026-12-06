@@ -1,9 +1,11 @@
 // Local, extractive drafts. No model, executable transcript or network access.
+import {prepare,archive,publicRows} from './bundle.js'
+import {facts, redact} from './recipe.js'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rename, rm, stat, readdir, lstat } from 'node:fs/promises'
 import { join } from 'node:path'
 const hash = s => createHash('sha256').update(s).digest('hex').slice(0,24)
-const clean = s => String(s || '').replace(/\b(?:sk-|ghp_|github_pat_)[\w-]{12,}/g,'[redacted]').replace(/[\u0000-\u0008]/g,'').trim()
+const clean = s => redact(String(s || '')).replace(/[\u0000-\u0008]/g,'').trim()
 export const DEFAULTS=Object.freeze({enabled:true,repeats:3,minChars:0})
 function validSettings(s){
   return s && typeof s.enabled==='boolean' && [2,3,5].includes(s.repeats) &&
@@ -36,7 +38,7 @@ export function extract(events, id, turn) {
   const procedural=Boolean(signal)
   let replyChars=0
   for(const ch of rawAnswer){if(!/\s/u.test(ch) && ++replyChars===100000)break}
-  return { replyChars,signal,key:hash(id+'/'+turn),turn,id,title:prompt.split('\n')[0].slice(0,75),goal:prompt,body:(steps.length>=2?steps.slice(0,8):lines.slice(0,8)).map(x=>x.slice(0,400)).join('\n').slice(0,2400),terms:words(prompt),procedural,time:events[end].time || Date.now() }
+  return { ...facts(lines),...facts(prompt.split(/\n+/)),replyChars,signal,key:hash(id+'/'+turn),turn,id,title:prompt.split('\n')[0].slice(0,75),goal:prompt,body:(steps.length>=2?steps.slice(0,8):lines.slice(0,8)).map(x=>x.slice(0,400)).join('\n').slice(0,2400),terms:words(prompt),procedural,time:events[end].time || Date.now() }
 }
 export function latest(events,id){
   const recent=[]
@@ -62,8 +64,25 @@ export function scanHistory(events,sid){
     seen.add(e.data.turn);completed++
     const t=extract(slice,sid,e.data.turn)
     if(!t?.body)continue
-    const fallback={key:t.key,title:t.title,goal:t.goal,body:t.body,ref:{session:sid,turn:t.turn},count:1,sources:[{session:sid,turn:t.turn,excerpt:t.title.slice(0,64),signal:t.signal}]}
+    const evidenceFields=Object.fromEntries(['when','inputs','output','checks','limits','example'].filter(k=>t[k]).map(k=>[k,t[k]]))
+    const uncertain=/(?:未确定|没定|待讨论|还没想好|not decided|undecided)/i.test(t.goal)
+    const corrected=/(?:改为|改成|最终用|以这次为准|instead use|use .+ instead)/i.test(t.goal)
+    const fallback={...evidenceFields,key:t.key,title:t.title,goal:t.goal,body:t.body,ref:{session:sid,turn:t.turn},count:1,sources:[{session:sid,turn:t.turn,excerpt:t.title.slice(0,64),signal:t.signal}]}
     others.push(fallback)
+    const previousGroup=groups.find(g=>g.ref?.turn===t.turn-1)
+    if(previousGroup && (uncertain||corrected)){
+      // Only substitute an explicit old/new pair inside the immediately preceding method.
+      // Never infer a replacement for an ambiguous or unrelated discussion.
+      const pair=t.goal.match(/(?:不要再用|不要用|不再用|不要|把)\s*[「“"']?([^，,。；;\n」”"']{1,80})[」”"']?\s*[，,]?\s*(?:统一)?改(?:成|为)\s*[「“"']?([^。；;\n」”"']{1,100})/u)
+      if(pair && !uncertain){const old=pair[1].trim(),replacement=pair[2].trim()
+        for(const k of ['body','inputs','output','checks','limits','example'])
+          if(previousGroup[k]?.includes(old))previousGroup[k]=previousGroup[k].replaceAll(old,replacement)
+      }
+
+      previousGroup.questions=[...new Set([...(previousGroup.questions||[]),t.goal.slice(0,500)])].slice(-5)
+      previousGroup.sources.push({session:sid,turn:t.turn,excerpt:t.goal.slice(0,64),signal:t.signal})
+      if(!t.procedural)continue
+    }
     if(!t.procedural || /^[{\[]/.test(t.goal.trim()))continue
     const raw=slice.filter(x=>x.type==='assistant/message').map(x=>visible(x.data.message?.content)).filter(Boolean).at(-1)||''
     const lines=clean(raw).slice(0,12000).replace(/`{3}[\s\S]*?(?:`{3}|$)/g,'').split(/\n+/)
@@ -89,14 +108,13 @@ export function scanHistory(events,sid){
       const p=sim(g.topic,topic),b=sim(g.method,method)
       if(((p>=0.55 && b>=0.18) || (p>=0.28 && b>=0.65)) && p+b>bestScore){best=g;bestScore=p+b}
     }
-    if(!best){best={key:t.key,topic,method,title:t.title,goal:t.goal,body:t.body,sources:[],parts:[],rank:-1,ref:null};groups.push(best)}
-    const rank=(t.signal==='steps'?4:t.signal==='sequence'?2:0)+Math.min(t.body.length,1200)/1200
-    if(rank>best.rank){Object.assign(best,{rank,title:t.title,body:t.body,goal:t.goal,ref:{session:sid,turn:t.turn}})}
-    best.parts.push(...methodLines)
-    best.sources.push({session:sid,turn:t.turn,excerpt:t.title.slice(0,64),signal:t.signal})
+    if(!best){best={key:t.key,topic,method,title:t.title,goal:t.goal,body:t.body,sources:[],ref:null};groups.push(best)}
+    if(!best.ref || t.turn>=best.ref.turn){for(const k of ['when','inputs','output','checks','limits','example'])if(best[k] && evidenceFields[k] && best[k]!==evidenceFields[k] && !corrected)best.questions=[...new Set([...(best.questions||[]),best[k]+' → '+evidenceFields[k]])].slice(-5);for(const k of ['when','inputs','output','checks','limits','example'])delete best[k];Object.assign(best,{...evidenceFields,title:t.title,body:t.body,goal:t.goal,ref:{session:sid,turn:t.turn}})}
+    // Keep one coherent procedure; earlier source turns remain available in review.
+    if(!best.sources.some(r=>r.turn===t.turn))best.sources.push({session:sid,turn:t.turn,excerpt:t.title.slice(0,64),signal:t.signal})
   }
-  const candidates=groups.sort((a,b)=>b.sources.length-a.sources.length || b.rank-a.rank || a.sources[0].turn-b.sources[0].turn)
-    .map(({topic,method,rank,parts,...c})=>({...c,body:[...new Set([...c.body.split('\n'),...parts.map(x=>x.slice(0,400))])].slice(0,12).join('\n').slice(0,6000),count:c.sources.length}))
+  const candidates=groups.sort((a,b)=>b.sources.length-a.sources.length || a.sources[0].turn-b.sources[0].turn)
+    .map(({topic,method,...c})=>({...c,count:c.sources.length}))
   const used=new Set(candidates.flatMap(c=>c.sources.map(s=>s.turn)))
   return {total,completed,candidates,other:others.filter(c=>!used.has(c.ref.turn))}
 }
@@ -154,10 +172,13 @@ export class Drafts {
         card={id:randomUUID(),group:gid,title:t.title,goal:t.goal,body:t.body,mode:manual?'manual':'auto',count,ref,status:'draft'}
         if(!manual)card.triggerRepeats=settings.repeats
         db.cards.push(card)
-      }else if(card && manual){
+      }else if(card && manual && !card.edited){
         Object.assign(card,{title:t.title,goal:t.goal,body:t.body,ref,mode:'manual'})
       }
       if(card){
+        if(card.ref.session===t.id && card.ref.turn===t.turn && !card.edited){
+          for(const k of ['when','inputs','output','checks','limits','example']){if(t[k])card[k]=t[k];else delete card[k]}
+        }
         card.count=Math.max(count,card.count)
         // Keep real source references, including the sole reference in legacy drafts.
         const evidence=new Map()
@@ -187,22 +208,52 @@ export class Drafts {
   async state(cwd){
     await this.queues.get(hash(cwd))?.catch(()=>{})
     try{const db=JSON.parse(await readFile(join(this.home,'skillscan',hash(cwd),'drafts.json'),'utf8'))
-      return {settings:db.settings||DEFAULTS,cards:db.cards.filter(c=>c.status==='draft').reverse()}
+      return {settings:db.settings||DEFAULTS,cards:db.cards.filter(c=>c.status==='draft').reverse().map(c=>({...c,resources:publicRows(c.resources||[])})),installed:db.cards.filter(c=>c.status==='installed').slice(-30).reverse().map(c=>({id:c.id,title:c.title,slug:c.identifier||'skillscan-'+c.id,trial:c.trial||null}))}
     }catch(e){if(e.code==='ENOENT')return {settings:DEFAULTS,cards:[]};throw e}
   }
   async list(cwd){return (await this.state(cwd)).cards}
+  async diagnose(){
+    const root=join(this.home,'skills'),out=[]
+    for(const e of await readdir(root,{withFileTypes:true}).catch(err=>{if(err.code==='ENOENT')return [];throw err})){
+      if(!e.isDirectory()||!e.name.startsWith('skillscan-'))continue
+      const f=join(root,e.name,'SKILL.md'),st=await lstat(f).catch(()=>null)
+      if(!st?.isFile()||st.size>250000){out.push({folder:e.name,issue:'file'});continue}
+      const m=(await readFile(f,'utf8')).match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+      const name=m?.[1].match(/^name:\s*([^\n]+)$/m)?.[1]?.trim()?.replace(/^(['"])(.*)\1$/,'$2')
+      if(name!==e.name)out.push({folder:e.name,issue:'name'})
+    }
+    return out
+  }
   review(cwd,id,action,input){
     return this.run(cwd,async db=>{
+      if(action==='trial'){
+        const c=db.cards.find(x=>x.id===id&&x.status==='installed')
+        if(!c||!['passed','failed'].includes(input.outcome))throw Error('invalidField')
+        c.trial={outcome:input.outcome,time:Date.now()};return {value:c.trial,changed:true}
+      }
       const c=db.cards.find(c=>c.id===id && c.status==='draft');if(!c)throw Error('missing')
       if(action==='dismiss'){c.status='dismissed'; return {value:true,changed:true}}
-      const title=clean(input.title).slice(0,100),body=clean(input.body).slice(0,6000)
-      if(!title||!body)throw Error('empty')
-      const slug='skillscan-'+id,root=join(this.home,'skills'),dir=join(root,slug)
+      const built=prepare(id,{...c,...input},c.resources||[])
+      const resolved=input.resolved??c.resolved??false
+      if(typeof resolved!=='boolean')throw Error('invalidField')
+      if(c.questions?.length&&!resolved)built.errors.push('rules')
+      const {slug,markdown,fields,resources}=built,summary={markdown,warnings:built.warnings,errors:built.errors,resources:publicRows(resources),format:built.format}
+      if(action==='preview')return {value:summary,changed:false}
+      if(action==='saveDraft'){Object.assign(c,fields,{resources,resolved,edited:true});return {value:true,changed:true}}
+      if(action!=='install'&&action!=='export')throw Error('invalidField')
+      if(built.errors.length)throw Error('incomplete')
+      if(action==='export')return {value:{name:slug+'.zip',data:archive(built).toString('base64')},changed:false}
+      const root=join(this.home,'skills'),dir=join(root,slug)
       await mkdir(root,{recursive:true,mode:0o700})
-      await mkdir(dir,{mode:0o700}) // exclusive; never replace another skill
-      try{await writeFile(join(dir,'SKILL.md'),'---\nname: '+slug+'\ndescription: '+JSON.stringify(title)+'\n---\n\n# '+title+'\n\n'+body+'\n',{flag:'wx',mode:0o600})}
-      catch(e){await rm(dir,{recursive:true,force:true});throw e}
-      c.status='installed';c.title=title;c.body=body;return {value:slug,changed:true}
+      await mkdir(dir,{mode:0o700})
+      try{
+        for(const r of resources.filter(x=>x.file)){
+          await mkdir(join(dir,r.file.path.split('/')[0]),{recursive:true,mode:0o700})
+          await writeFile(join(dir,r.file.path),Buffer.from(r.file.data,'base64'),{flag:'wx',mode:0o600})
+        }
+        await writeFile(join(dir,'SKILL.md'),markdown,{flag:'wx',mode:0o600})
+      }catch(e){await rm(dir,{recursive:true,force:true});throw e}
+      c.status='installed';Object.assign(c,fields,{resources:publicRows(resources)});return {value:slug,changed:true}
     })
   }
 }

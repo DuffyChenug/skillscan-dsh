@@ -2,7 +2,9 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-Turn a useful reply in DeepSeek Harness (DSH) into a skill you can review and use again. Already have a long conversation? Open it, scan its history, and pick the method worth keeping. Install just SkillScan. The plugin runs locally without an extra model, API key or vector database.
+Turn a useful reply in DeepSeek Harness (DSH) into a skill you can review and use again. Already have a long conversation? Open it, scan its history, and pick the method worth keeping. Install just SkillScan. Quiet discovery and manual capture run locally without a separate API key or vector database. Optional AI drafting uses your session model.
+
+**New in 0.5.0** · Ask AI to help draft a skill during review, check required files, then preview, install or export the package. Quiet discovery still runs locally.
 
 [**Watch the English demo**](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-en.mp4) · [中文版演示](https://github.com/DuffyChenug/skillscan-dsh/blob/main/docs/media/skillscan-zh.mp4) · [Install](#install)
 
@@ -47,3 +49,13 @@ After installation, enable SkillScan and restart DSH. Once a conversation turn f
 The plugin keeps drafts and observations under your DSH home. It uses visible text and signs of a procedure, so it may miss differently worded requests or suggest an unrelated match. A draft may copy sensitive text from the source. Review it before installing or sharing. Scanning history previews only the open conversation. Inherited, missing, failed or textless turns can be unavailable. SkillScan does not test whether the generated skill completes a future task.
 
 [Local storage and removal](./SECURITY.md) · [MIT license](./LICENSE) · Inspired by [MemSearch](https://github.com/zilliztech/memsearch). SkillScan runs independently and does not include MemSearch’s project-wide memory search.
+
+### Review and reuse a draft
+
+Expand **Usage and acceptance criteria** in a draft to review the trigger, inputs, deliverable, checks and exceptions. Explicit, single-line labels in a conversation are extracted locally. Missing evidence stays blank. For grouped history suggestions, the latest qualifying method is retained with its source turns. Save unfinished drafts, or preview the exact SKILL.md before confirming installation. Try the result with a fresh input in a new conversation. Preview does not execute steps or create scripts. Previously installed skills are left unchanged.
+
+Use **Test on a fresh input** below the preview to compare expected and actual text locally. It shows the first differing line. Neither input is stored. This checks exact-format work only.
+
+### Optional AI drafting and skill packages
+
+Discovery and manual extraction stay local. In Review, **Help draft this skill** shows the session model and editable evidence before sending. Optional drafting may consume tokens. Apply suggestions individually. In Required files and tools, choose bundled files, run-time inputs or environment requirements. Only confirmed files are copied (1 MiB each, 2 MiB total, up to 12 entries); scripts are never executed by SkillScan. Preview and correct missing resources before confirming installation or exporting a ZIP. Workspace installation records show manual trial results independently.
