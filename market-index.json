@@ -22,6 +22,15 @@
       },
       "versions": [
         {
+          "version": "0.5.0",
+          "publishTimestamp": 1796561096,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/DuffyChenug/skillscan-dsh",
+            "commit": "125e03ac90a9c0b01b8089d719fc920e9954763a"
+          }
+        },
+        {
           "version": "0.4.1",
           "publishTimestamp": 1796398779,
           "source": {
